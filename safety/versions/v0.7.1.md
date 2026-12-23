@@ -11,7 +11,7 @@ again every day.
 | --- | --- | --- |
 | Can it send my recordings over the internet? | Not by itself. It has no permission to use the internet. | On your phone: Settings, Apps, ChronoLog, Permissions. The names vary by phone. |
 | Can it see my location, camera, contacts or files? | No. It doesn't ask for any of them. | On the same screen. |
-| Did antivirus engines find anything? | No. 68 antivirus engines checked it and none flagged it. | [See the results on VirusTotal](https://www.virustotal.com/gui/file/0aafa8b6d73d067669e00907a5cc89c277ee2332829caa6a34a41130c5088273). |
+| Did antivirus engines find anything? | No result came back in time. | Upload `chronolog.apk` at [virustotal.com](https://www.virustotal.com/gui/home/upload). |
 | Is this the original file? | Yes. It has ChronoLog's permanent signature. | Android refuses an update that is signed by anyone else. |
 | Has it been tested? | 336 automatic tests passed. *Reported by the developer.* | You can't, because the app's code is private. |
 | Do its libraries have known security flaws? | None known in the 81 libraries listed below. | Look up a library at [osv.dev](https://osv.dev/list?ecosystem=Pub). The developer provides the list. |
@@ -144,7 +144,7 @@ recente é verificada de novo todos os dias.
 | --- | --- | --- |
 | Pode enviar os meus registos pela Internet? | Sozinha, não. Não tem permissão para usar a Internet. | No telemóvel: Definições, Aplicações, ChronoLog, Permissões. Os nomes variam. |
 | Pode ver a minha localização, câmara, contactos ou ficheiros? | Não. Não pede acesso a nada disso. | No mesmo ecrã. |
-| Os antivírus encontraram alguma coisa? | Não. 68 motores antivírus analisaram-na e nenhum a assinalou. | [Veja os resultados no VirusTotal](https://www.virustotal.com/gui/file/0aafa8b6d73d067669e00907a5cc89c277ee2332829caa6a34a41130c5088273). |
+| Os antivírus encontraram alguma coisa? | O resultado não chegou a tempo. | Envie o `chronolog.apk` em [virustotal.com](https://www.virustotal.com/gui/home/upload). |
 | É o ficheiro original? | Sim. Tem a assinatura permanente do ChronoLog. | O Android recusa uma atualização assinada por outra pessoa. |
 | Foi testada? | 336 testes automáticos concluídos com sucesso. *Comunicado pelo programador.* | Não pode, porque o código da aplicação é privado. |
 | As bibliotecas têm falhas de segurança conhecidas? | Nenhuma conhecida nas 81 bibliotecas listadas abaixo. | Procure uma biblioteca em [osv.dev](https://osv.dev/list?ecosystem=Pub). A lista é fornecida pelo programador. |
