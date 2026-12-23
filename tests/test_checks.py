@@ -74,30 +74,44 @@ class CheckApk(unittest.TestCase):
         self.assertEqual(check_apk.read_certificates(text), ["c" * 64])
 
 
+NOON = 1798027200  # 2026-12-23, 12:00 UTC
+FINISHED = {"last_analysis_date": NOON, "last_analysis_stats": {"undetected": 60, "malicious": 1}}
+
+
 class VirusTotal(unittest.TestCase):
     def test_a_known_file_is_not_uploaded(self):
-        answer = {"attributes": {"last_analysis_stats": {"undetected": 60, "malicious": 1}}}
+        answer = {"attributes": FINISHED}
         with mock.patch.object(virustotal, "get", return_value=answer), \
                 mock.patch.object(virustotal, "upload") as upload:
             result = virustotal.scan("a.apk", "a" * 64, "key")
-        self.assertEqual(result, {"status": "done", "flagged": 1, "engines": 61})
+        self.assertEqual(result, {"status": "done", "flagged": 1, "engines": 61, "scanned_on": "2026-12-23"})
         upload.assert_not_called()
 
     def test_a_new_file_is_uploaded_and_waited_for(self):
         missing = urllib.error.HTTPError("", 404, "", {}, None)
         waiting = {"attributes": {"status": "queued", "stats": {}}}
-        done = {"attributes": {"status": "completed", "stats": {"undetected": 58, "harmless": 2}}}
+        done = {"attributes": {"status": "completed", "date": NOON, "stats": {"undetected": 58, "harmless": 2}}}
         with mock.patch.object(virustotal, "get", side_effect=[missing, waiting, done]), \
                 mock.patch.object(virustotal, "upload", return_value="id"):
             result = virustotal.scan("a.apk", "a" * 64, "key", wait=lambda _: None)
-        self.assertEqual(result, {"status": "done", "flagged": 0, "engines": 60})
+        self.assertEqual(result, {"status": "done", "flagged": 0, "engines": 60, "scanned_on": "2026-12-23"})
 
     def test_a_daily_scan_asks_for_a_new_analysis(self):
-        done = {"attributes": {"status": "completed", "stats": {"undetected": 60, "malicious": 2}}}
+        done = {"attributes": {"status": "completed", "date": NOON, "stats": {"undetected": 60, "malicious": 2}}}
         with mock.patch.object(virustotal, "get", side_effect=[{"id": "new"}, done]) as get:
             result = virustotal.scan("a.apk", "a" * 64, "key", again=True, wait=lambda _: None)
         self.assertEqual(result["flagged"], 2)
         self.assertEqual(get.call_args_list[0].args, (f"files/{'a' * 64}/analyse", "key", "POST"))
+
+    def test_a_slow_daily_scan_uses_the_newest_finished_one(self):
+        def get(path, key, method="GET"):
+            if path.startswith("files/"):
+                return {"id": "new", "attributes": FINISHED}
+            return {"attributes": {"status": "queued", "stats": {}}}
+
+        with mock.patch.object(virustotal, "get", side_effect=get):
+            result = virustotal.scan("a.apk", "a" * 64, "key", again=True, wait=lambda _: None)
+        self.assertEqual((result["flagged"], result["scanned_on"]), (1, "2026-12-23"))
 
     def test_no_engines_is_not_a_clean_result(self):
         self.assertIsNone(virustotal.summarize({"undetected": 0, "failure": 3}))
@@ -121,7 +135,7 @@ class Report(unittest.TestCase):
 
     def test_flags_are_shown(self):
         text = write_report.write(results(virustotal={"status": "done", "flagged": 2, "engines": 65}))
-        self.assertIn("2 of 65 engines flagged it", text)
+        self.assertIn("2 of 65 engines flagged it on 2026-12-23.", text)
 
     def test_the_developer_part_is_shown_and_cleaned(self):
         info = {
@@ -193,6 +207,11 @@ class Alert(unittest.TestCase):
     def test_a_check_that_did_not_work_alerts(self):
         self.assertEqual(self.count(library_flaws={"status": "no_answer"}), 1)
         self.assertEqual(self.count(virustotal={"status": "no_answer"}), 1)
+
+    def test_an_old_scan_alerts(self):
+        scan = {"status": "done", "flagged": 0, "engines": 60}
+        self.assertEqual(self.count(virustotal={**scan, "scanned_on": "2026-12-20"}), 0)
+        self.assertEqual(self.count(virustotal={**scan, "scanned_on": "2026-12-19"}), 1)
 
     def test_a_missing_key_or_list_does_not(self):
         self.assertEqual(self.count(virustotal={"status": "not_run"}, library_flaws={"status": "no_list"}), 0)

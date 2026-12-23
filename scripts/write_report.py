@@ -116,15 +116,17 @@ def answers(results):
     else:
         access = ("No. It doesn't ask for any of them.", "Não. Não pede acesso a nada disso.")
 
+    day = scan.get("scanned_on", results["checked_on"])
+    day_pt = "/".join(reversed(day.split("-")))
     if scan["status"] == "done" and scan["flagged"] == 0:
         virus = (
-            f"No. {scan['engines']} antivirus engines checked it and none flagged it.",
-            f"Não. {scan['engines']} motores antivírus analisaram-na e nenhum a assinalou.",
+            f"No. {scan['engines']} antivirus engines checked it on {day} and none flagged it.",
+            f"Não. {scan['engines']} motores antivírus analisaram-na em {day_pt} e nenhum a assinalou.",
         )
     elif scan["status"] == "done":
         virus = (
-            f"{scan['flagged']} of {scan['engines']} engines flagged it. A few flags are often false alarms, so look at the details.",
-            f"{scan['flagged']} de {scan['engines']} motores assinalaram-na. Poucos alertas são muitas vezes falsos, por isso veja os detalhes.",
+            f"{scan['flagged']} of {scan['engines']} engines flagged it on {day}. A few flags are often false alarms, so look at the details.",
+            f"{scan['flagged']} de {scan['engines']} motores assinalaram-na em {day_pt}. Poucos alertas são muitas vezes falsos, por isso veja os detalhes.",
         )
     elif scan["status"] == "no_answer":
         virus = ("No result came back in time.", "O resultado não chegou a tempo.")

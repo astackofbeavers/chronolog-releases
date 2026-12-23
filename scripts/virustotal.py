@@ -9,9 +9,12 @@ least `virustotal_hold_at` engines flag the file. One or two are usually false
 alarms, and the report shows them.
 
 With --again, a file that VirusTotal knows is scanned anew, and flags never stop
-the run. The daily check uses this and alerts afterwards.
+the run. The daily check uses this and alerts afterwards. A repeat scan can wait
+in VirusTotal's queue for a long time. Then the result is its newest finished
+scan, and the next daily check picks up the one that was still waiting.
 """
 
+import datetime
 import json
 import os
 import pathlib
@@ -26,6 +29,7 @@ API = "https://www.virustotal.com/api/v3"
 # The free service allows 4 requests a minute.
 WAIT_SECONDS = 30
 ATTEMPTS = 40
+ATTEMPTS_AGAIN = 10
 
 
 def get(path, key, method="GET"):
@@ -56,24 +60,41 @@ def summarize(stats):
     return {"status": "done", "flagged": flagged, "engines": flagged + clean}
 
 
+def dated(result, seconds):
+    if result:
+        day = datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).date()
+        result["scanned_on"] = day.isoformat()
+    return result
+
+
+def newest_finished(sha256, key):
+    attributes = get(f"files/{sha256}", key)["attributes"]
+    result = summarize(attributes.get("last_analysis_stats", {}))
+    return dated(result, attributes.get("last_analysis_date", 0))
+
+
 def scan(apk, sha256, key, again=False, wait=time.sleep):
     analysis = None
     try:
         if again:
             analysis = get(f"files/{sha256}/analyse", key, "POST")["id"]
         else:
-            known = summarize(get(f"files/{sha256}", key)["attributes"].get("last_analysis_stats", {}))
+            known = newest_finished(sha256, key)
             if known:
                 return known
     except urllib.error.HTTPError as error:
         if error.code != 404:
             raise
+    rescan = analysis is not None
     analysis = analysis or upload(apk, key)
-    for _ in range(ATTEMPTS):
+    for _ in range(ATTEMPTS_AGAIN if rescan else ATTEMPTS):
         wait(WAIT_SECONDS)
         attributes = get(f"analyses/{analysis}", key)["attributes"]
         if attributes["status"] == "completed":
-            return summarize(attributes["stats"]) or {"status": "no_answer"}
+            return dated(summarize(attributes["stats"]), attributes.get("date", time.time())) or {"status": "no_answer"}
+    if rescan:
+        print("The repeat scan is still waiting. Using the newest finished one.")
+        return newest_finished(sha256, key) or {"status": "no_answer"}
     return {"status": "no_answer"}
 
 
