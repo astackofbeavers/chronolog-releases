@@ -8,11 +8,14 @@ alert once, when they are new. A library flaw or many flags alert every day,
 until a new version fixes or accepts them.
 """
 
+import datetime
 import json
 import pathlib
 import sys
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
+# Repeat scans can take a day. Longer than this means that they don't work.
+OLDEST_SCAN_DAYS = 3
 
 
 def reasons(results, previous, hold_at):
@@ -32,6 +35,10 @@ def reasons(results, previous, hold_at):
         found.append(f"{flagged} of {scan['engines']} antivirus engines flag the APK (before: {before}): {link}")
     if scan["status"] == "no_answer":
         found.append("The VirusTotal scan didn't work today.")
+    if "scanned_on" in scan:
+        today, scanned = (datetime.date.fromisoformat(day) for day in (results["checked_on"], scan["scanned_on"]))
+        if (today - scanned).days > OLDEST_SCAN_DAYS:
+            found.append(f"The newest VirusTotal scan is from {scanned}. Repeat scans don't seem to finish.")
     return found
 
 
