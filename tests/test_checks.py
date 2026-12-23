@@ -8,7 +8,9 @@ from unittest import mock
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "scripts"))
 
+import alert
 import check_apk
+import library_flaws
 import virustotal
 import write_report
 
@@ -90,6 +92,13 @@ class VirusTotal(unittest.TestCase):
             result = virustotal.scan("a.apk", "a" * 64, "key", wait=lambda _: None)
         self.assertEqual(result, {"status": "done", "flagged": 0, "engines": 60})
 
+    def test_a_daily_scan_asks_for_a_new_analysis(self):
+        done = {"attributes": {"status": "completed", "stats": {"undetected": 60, "malicious": 2}}}
+        with mock.patch.object(virustotal, "get", side_effect=[{"id": "new"}, done]) as get:
+            result = virustotal.scan("a.apk", "a" * 64, "key", again=True, wait=lambda _: None)
+        self.assertEqual(result["flagged"], 2)
+        self.assertEqual(get.call_args_list[0].args, (f"files/{'a' * 64}/analyse", "key", "POST"))
+
     def test_no_engines_is_not_a_clean_result(self):
         self.assertIsNone(virustotal.summarize({"undetected": 0, "failure": 3}))
 
@@ -120,11 +129,73 @@ class Report(unittest.TestCase):
             "libraries": [{"name": "drift", "version": "2.1.0+1"}, {"name": "x|<b>", "version": "1"}],
             "accepted_flaws": [{"id": "GHSA-1", "reason": "Not used"}],
         }
-        text = write_report.write(results(reported_by_developer=info))
+        lookup = {"status": "done", "found": []}
+        text = write_report.write(results(reported_by_developer=info, library_flaws=lookup))
         self.assertIn("316 automatic tests passed. *Reported by the developer.*", text)
         self.assertIn("| drift | 2.1.0+1 |", text)
         self.assertIn("| xb | 1 |", text)
         self.assertIn("- GHSA-1: Not used", text)
+
+    def test_a_known_flaw_is_shown(self):
+        info = {"tests_passed": 1, "libraries": [{"name": "pdf", "version": "3.0"}], "accepted_flaws": []}
+        flaw = {"id": "GHSA-2", "library": "pdf", "version": "3.0"}
+        text = write_report.write(
+            results(reported_by_developer=info, library_flaws={"status": "done", "found": [flaw]})
+        )
+        self.assertIn("Yes, 1 known.", text)
+        self.assertIn("- pdf 3.0: [GHSA-2](https://osv.dev/vulnerability/GHSA-2)", text)
+        text = write_report.write(results(reported_by_developer=info, library_flaws={"status": "no_answer"}))
+        self.assertIn("The lookup gave no answer.", text)
+
+
+class LibraryFlaws(unittest.TestCase):
+    INFO = {
+        "libraries": [{"name": "pdf", "version": "3.0"}, {"name": "csv", "version": "8.1"}],
+        "accepted_flaws": [],
+    }
+
+    def look_up(self, info):
+        answers = [{"results": [{"vulns": [{"id": "GHSA-2"}]}, {}]}, {"aliases": ["CVE-1"]}]
+        with mock.patch.object(library_flaws, "call", side_effect=answers):
+            return library_flaws.look_up(info)
+
+    def test_a_flaw_is_found(self):
+        self.assertEqual(self.look_up(self.INFO), [{"id": "GHSA-2", "library": "pdf", "version": "3.0"}])
+
+    def test_an_accepted_flaw_is_left_out_by_any_of_its_names(self):
+        self.assertEqual(self.look_up({**self.INFO, "accepted_flaws": [{"id": "CVE-1", "reason": "x"}]}), [])
+
+    def test_a_short_answer_is_an_error(self):
+        with mock.patch.object(library_flaws, "call", return_value={"results": []}):
+            with self.assertRaises(ValueError):
+                library_flaws.look_up(self.INFO)
+
+
+class Alert(unittest.TestCase):
+    def count(self, flagged=0, before=0, found=(), tag="v0.5.0", **changes):
+        now = results(
+            virustotal={"status": "done", "flagged": flagged, "engines": 60},
+            library_flaws={"status": "done", "found": list(found)},
+        )
+        previous = {"tag": tag, "virustotal": {"status": "done", "flagged": before}}
+        return len(alert.reasons({**now, **changes}, previous, 3))
+
+    def test_nothing_new_is_quiet(self):
+        self.assertEqual(self.count(), 0)
+        self.assertEqual(self.count(flagged=1, before=1), 0)
+
+    def test_new_findings_alert(self):
+        self.assertEqual(self.count(flagged=1), 1)
+        self.assertEqual(self.count(flagged=3, before=3), 1)
+        self.assertEqual(self.count(flagged=1, before=1, tag="v0.4.0"), 1)
+        self.assertEqual(self.count(found=[{"id": "GHSA-2", "library": "pdf", "version": "3.0"}]), 1)
+
+    def test_a_check_that_did_not_work_alerts(self):
+        self.assertEqual(self.count(library_flaws={"status": "no_answer"}), 1)
+        self.assertEqual(self.count(virustotal={"status": "no_answer"}), 1)
+
+    def test_a_missing_key_or_list_does_not(self):
+        self.assertEqual(self.count(virustotal={"status": "not_run"}, library_flaws={"status": "no_list"}), 0)
 
 
 if __name__ == "__main__":

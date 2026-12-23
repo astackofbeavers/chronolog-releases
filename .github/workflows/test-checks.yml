@@ -21,6 +21,14 @@ jobs:
       - name: Run the tests
         run: python3 -m unittest discover --start-directory tests --verbose
 
+      - name: Look up a library that has a known flaw
+        # Proves that the lookup finds flaws. "None known" would look the same if it
+        # were broken.
+        run: |
+          echo '{"reported_by_developer": {"libraries": [{"name": "http", "version": "0.13.0"}], "accepted_flaws": []}}' > known.json
+          python3 scripts/library_flaws.py known.json
+          grep -q '"library": "http"' known.json
+
       - name: Try the checks on the newest public APK
         env:
           GH_TOKEN: ${{ github.token }}
@@ -29,6 +37,8 @@ jobs:
           tag="$(gh release view --json tagName --jq .tagName)"
           gh release download "$tag" --dir release
           python3 scripts/check_apk.py "$tag" release results.json
+          python3 scripts/library_flaws.py results.json
           python3 scripts/virustotal.py release/chronolog.apk results.json
           python3 scripts/write_report.py results.json
+          python3 scripts/alert.py results.json safety/latest.json
           tee -a "$GITHUB_STEP_SUMMARY" < "safety/versions/$tag.md"

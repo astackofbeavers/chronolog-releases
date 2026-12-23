@@ -1,12 +1,15 @@
 #!/usr/bin/env python3
 """Scan an APK with VirusTotal and add the result to the check results.
 
-Usage: python3 scripts/virustotal.py release/chronolog.apk results.json
+Usage: python3 scripts/virustotal.py release/chronolog.apk results.json [--again]
 
 Needs VIRUSTOTAL_API_KEY. Without it, or when VirusTotal gives no answer in
 time, the result says so and the report repeats it. Exits with 1 only when at
 least `virustotal_hold_at` engines flag the file. One or two are usually false
 alarms, and the report shows them.
+
+With --again, a file that VirusTotal knows is scanned anew, and flags never stop
+the run. The daily check uses this and alerts afterwards.
 """
 
 import json
@@ -25,8 +28,8 @@ WAIT_SECONDS = 30
 ATTEMPTS = 40
 
 
-def get(path, key):
-    request = urllib.request.Request(f"{API}/{path}", headers={"x-apikey": key})
+def get(path, key, method="GET"):
+    request = urllib.request.Request(f"{API}/{path}", headers={"x-apikey": key}, method=method)
     with urllib.request.urlopen(request, timeout=60) as response:
         return json.load(response)["data"]
 
@@ -53,15 +56,19 @@ def summarize(stats):
     return {"status": "done", "flagged": flagged, "engines": flagged + clean}
 
 
-def scan(apk, sha256, key, wait=time.sleep):
+def scan(apk, sha256, key, again=False, wait=time.sleep):
+    analysis = None
     try:
-        known = summarize(get(f"files/{sha256}", key)["attributes"].get("last_analysis_stats", {}))
-        if known:
-            return known
+        if again:
+            analysis = get(f"files/{sha256}/analyse", key, "POST")["id"]
+        else:
+            known = summarize(get(f"files/{sha256}", key)["attributes"].get("last_analysis_stats", {}))
+            if known:
+                return known
     except urllib.error.HTTPError as error:
         if error.code != 404:
             raise
-    analysis = upload(apk, key)
+    analysis = analysis or upload(apk, key)
     for _ in range(ATTEMPTS):
         wait(WAIT_SECONDS)
         attributes = get(f"analyses/{analysis}", key)["attributes"]
@@ -71,7 +78,7 @@ def scan(apk, sha256, key, wait=time.sleep):
 
 
 def main():
-    apk, output = sys.argv[1], pathlib.Path(sys.argv[2])
+    apk, output, again = sys.argv[1], pathlib.Path(sys.argv[2]), "--again" in sys.argv[3:]
     results = json.loads(output.read_text())
     hold_at = json.loads((ROOT / "safety/expected.json").read_text())["virustotal_hold_at"]
     key = os.environ.get("VIRUSTOTAL_API_KEY", "").strip()
@@ -81,7 +88,7 @@ def main():
         result = {"status": "not_run"}
     else:
         try:
-            result = scan(apk, results["apk"]["sha256"], key)
+            result = scan(apk, results["apk"]["sha256"], key, again)
         except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
             # Never print the error itself: it could repeat the request.
             print(f"::warning::VirusTotal gave no result ({type(error).__name__}).")
@@ -90,7 +97,7 @@ def main():
     results["virustotal"] = result
     output.write_text(json.dumps(results, indent=2) + "\n")
     print(f"VirusTotal: {result}")
-    if result.get("flagged", 0) >= hold_at:
+    if not again and result.get("flagged", 0) >= hold_at:
         print(f"::error::{result['flagged']} VirusTotal engines flag this APK. Look at the results before publishing.")
         sys.exit(1)
 

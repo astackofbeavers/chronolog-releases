@@ -1,0 +1,72 @@
+name: Daily check
+
+# Checks the version that people can download again, because a flaw or a virus
+# warning can turn up after the release. Updates the date and the answers in the
+# safety report. When it finds something, the run fails and GitHub tells the
+# owner.
+
+on:
+  schedule:
+    - cron: "23 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  # Shared with check-and-publish.yml, because both save the report.
+  group: check-and-publish
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  check:
+    name: Check the public version again
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Download the public version
+        run: |
+          tag="$(gh release view --json tagName --jq .tagName)"
+          echo "TAG_NAME=$tag" >> "$GITHUB_ENV"
+          gh release download "$tag" --dir release
+
+      - name: Check permissions, signature, version and checksum
+        # Fails if someone swapped the file.
+        run: python3 scripts/check_apk.py "$TAG_NAME" release results.json
+
+      - name: Look up known flaws in libraries
+        run: python3 scripts/library_flaws.py results.json
+
+      - name: Scan again with VirusTotal
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: python3 scripts/virustotal.py release/chronolog.apk results.json --again
+
+      - name: Save the report
+        run: |
+          if [ -f safety/latest.json ]; then
+            cp safety/latest.json previous.json
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --quiet --ff-only origin main
+          python3 scripts/write_report.py results.json --latest
+          cp results.json safety/latest.json
+          cat "safety/versions/$TAG_NAME.md" >> "$GITHUB_STEP_SUMMARY"
+          git add safety
+          if ! git diff --cached --quiet; then
+            git commit --quiet -m "docs: daily safety check of $TAG_NAME"
+            git push --quiet origin HEAD:main
+          fi
+
+      - name: Alert if something turned up
+        run: python3 scripts/alert.py results.json previous.json

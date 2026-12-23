@@ -55,8 +55,8 @@ when Android backs up your phone to your own Google account.
 ## Is it safe?
 
 Automatic checks look at every new version before it can be downloaded: its permissions, its signature
-and what antivirus engines say. The [safety report](safety/README.md) shows the results in plain
-words, how to check them yourself and what they can't prove.
+and what antivirus engines say. The newest version is checked again every day. The
+[safety report](safety/README.md) shows the results in plain words, how to check them yourself and what they can't prove.
 
 ---
 
@@ -104,5 +104,6 @@ partilha, ou quando o Android faz a cópia de segurança do telemóvel para a su
 ### É seguro?
 
 Cada versão nova passa por verificações automáticas antes de poder ser descarregada: as permissões, a
-assinatura e o que dizem os antivírus. O [relatório de segurança](safety/README.md#é-seguro-instalar-o-chronolog)
+assinatura e o que dizem os antivírus. A versão mais recente é verificada de novo todos os dias. O
+[relatório de segurança](safety/README.md#é-seguro-instalar-o-chronolog)
 mostra os resultados em palavras simples, como os pode confirmar e o que não conseguem provar.

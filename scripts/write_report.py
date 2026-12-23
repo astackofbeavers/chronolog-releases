@@ -38,24 +38,34 @@ def virustotal_link(results):
     return f"https://www.virustotal.com/gui/file/{results['apk']['sha256']}"
 
 
-def developer_rows(info):
-    """The two answers that outsiders can't check: tests and library flaws."""
+def tests_answer(info):
     if not info:
-        text = ("Not reported for this version.", "Não comunicado para esta versão.")
-        return text, text
+        return "Not reported for this version.", "Não comunicado para esta versão."
     tests = int(info["tests_passed"])
-    accepted = info["accepted_flaws"]
-    known = len(accepted)
-    tests_text = (f"{tests} automatic tests passed.", f"{tests} testes automáticos concluídos com sucesso.")
-    if known:
-        flaws_text = (
-            f"{known} known, looked at and accepted. The reasons are below.",
-            f"{known} conhecidas, analisadas e aceites. As razões estão abaixo.",
+    return (
+        f"{tests} automatic tests passed. *Reported by the developer.*",
+        f"{tests} testes automáticos concluídos com sucesso. *Comunicado pelo programador.*",
+    )
+
+
+def flaws_answer(results):
+    info, lookup = results["reported_by_developer"], results.get("library_flaws", {"status": "no_answer"})
+    if not info:
+        return "Not reported for this version.", "Não comunicado para esta versão."
+    if lookup["status"] != "done":
+        return "The lookup gave no answer.", "A consulta não deu resposta."
+    found, accepted = len(lookup["found"]), len(info["accepted_flaws"])
+    if found:
+        return f"Yes, {found} known. See the list below.", f"Sim, {found} conhecidas. Veja a lista abaixo."
+    if accepted:
+        return (
+            f"{accepted} known, looked at and accepted. The reasons are below.",
+            f"{accepted} conhecidas, analisadas e aceites. As razões estão abaixo.",
         )
-    else:
-        flaws_text = ("None known when this version was made.", "Nenhuma conhecida quando esta versão foi feita.")
-    note = (" *Reported by the developer.*", " *Comunicado pelo programador.*")
-    return tuple(tuple(text + end for text, end in zip(row, note)) for row in (tests_text, flaws_text))
+    return (
+        f"None known in the {len(info['libraries'])} libraries listed below.",
+        f"Nenhuma conhecida nas {len(info['libraries'])} bibliotecas listadas abaixo.",
+    )
 
 
 def plain(text):
@@ -63,9 +73,15 @@ def plain(text):
     return re.sub(r"[^\w .,;:+()'/-]", "", str(text))
 
 
-def libraries(info):
+def libraries(results):
+    info = results["reported_by_developer"]
     if not info:
         return "", ""
+    found = "".join(
+        f"- {plain(flaw['library'])} {plain(flaw['version'])}: "
+        f"[{plain(flaw['id'])}](https://osv.dev/vulnerability/{plain(flaw['id'])})\n"
+        for flaw in results.get("library_flaws", {}).get("found", [])
+    )
     rows = "\n".join(f"| {plain(item['name'])} | {plain(item['version'])} |" for item in info["libraries"])
     accepted = "".join(f"- {plain(item['id'])}: {plain(item['reason'])}\n" for item in info["accepted_flaws"])
     count = len(info["libraries"])
@@ -74,6 +90,9 @@ def libraries(info):
     if accepted:
         english = f"\nKnown flaws that were accepted:\n\n{accepted}{english}"
         portuguese = f"\nFalhas conhecidas que foram aceites:\n\n{accepted}{portuguese}"
+    if found:
+        english = f"\nKnown flaws in libraries. They may not affect ChronoLog:\n\n{found}{english}"
+        portuguese = f"\nFalhas conhecidas em bibliotecas. Podem não afetar o ChronoLog:\n\n{found}{portuguese}"
     return english, portuguese
 
 
@@ -124,8 +143,8 @@ def answers(results):
 def write(results):
     info = results["reported_by_developer"]
     net, access, virus, virus_check = answers(results)
-    tests, flaws = developer_rows(info)
-    parts = libraries(info)
+    tests, flaws = tests_answer(info), flaws_answer(results)
+    parts = libraries(results)
     version, day = results["tag"].lstrip("v"), results["checked_on"]
     sha256, certificate = results["apk"]["sha256"], results["apk"]["certificates"][0]
     year, month, date = day.split("-")
@@ -135,7 +154,8 @@ def write(results):
 
 **Version {version}, checked on {day}** · [Português](#é-seguro-instalar-o-chronolog)
 
-These answers come from automatic checks on the exact file you download.
+These answers come from automatic checks on the exact file you download. The newest version is checked
+again every day.
 [Anyone can read what the checks do]({REPO}/blob/main/scripts/check_apk.py). The
 [log of each run]({REPO}/actions/workflows/check-and-publish.yml) needs a free GitHub account.
 
@@ -146,7 +166,7 @@ These answers come from automatic checks on the exact file you download.
 | Did antivirus engines find anything? | {virus[0]} | {virus_check[0]} |
 | Is this the original file? | Yes. It has ChronoLog's permanent signature. | Android refuses an update that is signed by anyone else. |
 | Has it been tested? | {tests[0]} | You can't, because the app's code is private. |
-| Do its libraries have known security flaws? | {flaws[0]} | You can't check this result yourself. |
+| Do its libraries have known security flaws? | {flaws[0]} | Look up a library at [osv.dev](https://osv.dev/list?ecosystem=Pub). The developer provides the list. |
 
 **Where your recordings go.** They stay on your phone. They leave it when you export and share them,
 or when Android backs up your phone to your own Google account.
@@ -179,7 +199,8 @@ gh attestation verify chronolog.apk --repo astackofbeavers/chronolog-releases \\
 
 **Versão {version}, verificada em {date}/{month}/{year}**
 
-Estas respostas vêm de verificações automáticas feitas ao ficheiro exato que descarrega.
+Estas respostas vêm de verificações automáticas feitas ao ficheiro exato que descarrega. A versão mais
+recente é verificada de novo todos os dias.
 [Qualquer pessoa pode ler o que as verificações fazem]({REPO}/blob/main/scripts/check_apk.py). O
 [registo de cada execução]({REPO}/actions/workflows/check-and-publish.yml) requer uma conta gratuita no GitHub.
 
@@ -190,7 +211,7 @@ Estas respostas vêm de verificações automáticas feitas ao ficheiro exato que
 | Os antivírus encontraram alguma coisa? | {virus[1]} | {virus_check[1]} |
 | É o ficheiro original? | Sim. Tem a assinatura permanente do ChronoLog. | O Android recusa uma atualização assinada por outra pessoa. |
 | Foi testada? | {tests[1]} | Não pode, porque o código da aplicação é privado. |
-| As bibliotecas têm falhas de segurança conhecidas? | {flaws[1]} | Não pode confirmar este resultado. |
+| As bibliotecas têm falhas de segurança conhecidas? | {flaws[1]} | Procure uma biblioteca em [osv.dev](https://osv.dev/list?ecosystem=Pub). A lista é fornecida pelo programador. |
 
 **Para onde vão os seus registos.** Ficam no telemóvel. Só saem quando os exporta e partilha, ou quando
 o Android faz a cópia de segurança do telemóvel para a sua conta Google.

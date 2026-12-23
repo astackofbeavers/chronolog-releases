@@ -58,6 +58,9 @@ jobs:
       - name: Check permissions, signature, version and checksum
         run: python3 scripts/check_apk.py "$TAG_NAME" release results.json
 
+      - name: Look up known flaws in libraries
+        run: python3 scripts/library_flaws.py results.json
+
       - name: Scan with VirusTotal
         env:
           VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
@@ -88,6 +91,7 @@ jobs:
           git pull --quiet --ff-only origin main
           if [ "$latest" = "true" ]; then
             python3 scripts/write_report.py results.json --latest
+            cp results.json safety/latest.json
           else
             python3 scripts/write_report.py results.json
           fi

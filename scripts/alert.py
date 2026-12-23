@@ -1,0 +1,52 @@
+#!/usr/bin/env python3
+"""Fail when a daily check found something the developer should know.
+
+Usage: python3 scripts/alert.py results.json previous.json
+
+A failed run is the alert: GitHub notifies the owner. One or two antivirus flags
+alert once, when they are new. A library flaw or many flags alert every day,
+until a new version fixes or accepts them.
+"""
+
+import json
+import pathlib
+import sys
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+
+
+def reasons(results, previous, hold_at):
+    found = []
+    for flaw in results["library_flaws"].get("found", []):
+        found.append(
+            f"{flaw['library']} {flaw['version']} has a known flaw: https://osv.dev/vulnerability/{flaw['id']}"
+        )
+    if results["library_flaws"]["status"] == "no_answer":
+        found.append("The lookup of known flaws in libraries didn't work today.")
+
+    scan = results["virustotal"]
+    before = previous.get("virustotal", {}).get("flagged", 0) if previous.get("tag") == results["tag"] else 0
+    flagged = scan.get("flagged", 0)
+    if flagged >= hold_at or flagged > before:
+        link = f"https://www.virustotal.com/gui/file/{results['apk']['sha256']}"
+        found.append(f"{flagged} of {scan['engines']} antivirus engines flag the APK (before: {before}): {link}")
+    if scan["status"] == "no_answer":
+        found.append("The VirusTotal scan didn't work today.")
+    return found
+
+
+def main():
+    results = json.loads(pathlib.Path(sys.argv[1]).read_text())
+    saved = pathlib.Path(sys.argv[2])
+    previous = json.loads(saved.read_text()) if saved.exists() else {}
+    hold_at = json.loads((ROOT / "safety/expected.json").read_text())["virustotal_hold_at"]
+    found = reasons(results, previous, hold_at)
+    for reason in found:
+        print(f"::error::{results['tag']}: {reason}")
+    if found:
+        sys.exit(1)
+    print(f"{results['tag']}: nothing new.")
+
+
+if __name__ == "__main__":
+    main()
