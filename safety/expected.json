@@ -1,0 +1,8 @@
+{
+  "app_id": "io.chronolog.app",
+  "certificate_sha256": "bd949081d3d5184f0b22933e5be2d21b6c97329de9020ca4e044ca930baf1ed3",
+  "allowed_permissions": [
+    "io.chronolog.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+  ],
+  "virustotal_hold_at": 3
+}

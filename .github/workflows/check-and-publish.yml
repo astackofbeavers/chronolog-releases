@@ -1,0 +1,115 @@
+name: Check and publish
+
+# Checks the APK of a release, writes the safety report and publishes the
+# release. New versions arrive here as drafts that nobody else can see, so a
+# version that fails a check never reaches the download link.
+#
+# ChronoLog's private build starts it. To retry, or to write the report of a
+# release that is already public, run it by hand with the release's tag.
+
+on:
+  repository_dispatch:
+    types:
+      - check-release
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Release to check, for example v0.6.0
+        required: true
+        type: string
+
+permissions:
+  contents: write
+  id-token: write
+  attestations: write
+  artifact-metadata: write
+
+concurrency:
+  # One at a time, and every version gets its turn.
+  group: check-and-publish
+  cancel-in-progress: false
+  queue: max
+
+jobs:
+  check:
+    name: Check the APK and publish it
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      TAG_NAME: ${{ github.event.client_payload.tag || inputs.tag }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Check the tag
+        run: |
+          if ! printf '%s' "$TAG_NAME" | grep -Eqx 'v[0-9]+\.[0-9]+\.[0-9]+'; then
+            echo "::error::The tag must look like v1.2.3."
+            exit 1
+          fi
+
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Download the release files
+        run: gh release download "$TAG_NAME" --dir release
+
+      - name: Check permissions, signature, version and checksum
+        run: python3 scripts/check_apk.py "$TAG_NAME" release results.json
+
+      - name: Scan with VirusTotal
+        env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
+        run: python3 scripts/virustotal.py release/chronolog.apk results.json
+
+      - name: Sign a record of the checks
+        # A record of our own type. The default one would claim that this
+        # repository built the APK, which it didn't.
+        uses: actions/attest@v4
+        with:
+          subject-path: release/chronolog.apk
+          predicate-type: https://github.com/astackofbeavers/chronolog-releases/apk-check/v1
+          predicate-path: results.json
+
+      - name: Save the report
+        id: report
+        run: |
+          # An older version must not replace the newest report or download link.
+          newest="$( { gh api "repos/$GH_REPO/releases?per_page=100" --jq '.[] | select(.draft | not) | .tag_name'; echo "$TAG_NAME"; } | sort -V | tail -n 1)"
+          latest=false
+          if [ "$newest" = "$TAG_NAME" ]; then
+            latest=true
+          fi
+          echo "latest=$latest" >> "$GITHUB_OUTPUT"
+
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git pull --quiet --ff-only origin main
+          if [ "$latest" = "true" ]; then
+            python3 scripts/write_report.py results.json --latest
+          else
+            python3 scripts/write_report.py results.json
+          fi
+          cat "safety/versions/$TAG_NAME.md" >> "$GITHUB_STEP_SUMMARY"
+          git add safety
+          if ! git diff --cached --quiet; then
+            git commit --quiet -m "docs: safety report for $TAG_NAME"
+            git push --quiet origin HEAD:main
+          fi
+
+      - name: Publish the release
+        env:
+          LATEST: ${{ steps.report.outputs.latest }}
+        run: |
+          if [ "$(gh release view "$TAG_NAME" --json isDraft --jq .isDraft)" != "true" ]; then
+            echo "$TAG_NAME is already public. Only its report was updated."
+            exit 0
+          fi
+          checked="sha256:$(sha256sum release/chronolog.apk | cut -d ' ' -f 1)"
+          stored="$(gh release view "$TAG_NAME" --json assets --jq '.assets[] | select(.name == "chronolog.apk") | .digest')"
+          if [ "$checked" != "$stored" ]; then
+            echo "::error::The draft's APK changed after the checks."
+            exit 1
+          fi
+          gh release edit "$TAG_NAME" --draft=false --latest="$LATEST"

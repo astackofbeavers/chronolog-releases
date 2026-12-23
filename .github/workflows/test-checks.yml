@@ -1,0 +1,34 @@
+name: Test the checks
+
+# Runs on changes to the checks. Tests them, then tries them on the newest public
+# APK and shows the report, without saving or publishing anything.
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Test the checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+
+      - name: Run the tests
+        run: python3 -m unittest discover --start-directory tests --verbose
+
+      - name: Try the checks on the newest public APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          tag="$(gh release view --json tagName --jq .tagName)"
+          gh release download "$tag" --dir release
+          python3 scripts/check_apk.py "$tag" release results.json
+          python3 scripts/virustotal.py release/chronolog.apk results.json
+          python3 scripts/write_report.py results.json
+          tee -a "$GITHUB_STEP_SUMMARY" < "safety/versions/$tag.md"

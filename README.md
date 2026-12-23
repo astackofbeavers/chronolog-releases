@@ -12,7 +12,7 @@ A stopwatch for Android that saves what you time, and shows where a repeated job
 
 Free, no account needed. Works on Android 7.0 or later.
 
-[Português](#português) · [What's new](https://github.com/astackofbeavers/chronolog-releases/releases/latest)
+[Português](#português) · [Is it safe?](safety/README.md) · [What's new](https://github.com/astackofbeavers/chronolog-releases/releases/latest)
 
 <img src="images/screens.png" alt="Three ChronoLog screens: the home menu, a running stopwatch with one checkpoint, and the results of a kaizen study" width="800">
 
@@ -51,6 +51,12 @@ need before you uninstall.
 ChronoLog has no ads and no tracking. It doesn't ask for permission to use the internet, so it can't
 send your recordings anywhere itself. They leave your phone only when you export and share them, or
 when Android backs up your phone to your own Google account.
+
+## Is it safe?
+
+Automatic checks look at every new version before it can be downloaded: its permissions, its signature
+and what antivirus engines say. The [safety report](safety/README.md) shows the results in plain
+words, how to check them yourself and what they can't prove.
 
 ---
 
@@ -94,3 +100,9 @@ desinstalar, exporte os que quiser guardar.
 O ChronoLog não tem anúncios nem rastreio. Não pede permissão para usar a Internet, por isso não pode,
 por si só, enviar os seus registos para lado nenhum. Só saem do telemóvel quando os exporta e
 partilha, ou quando o Android faz a cópia de segurança do telemóvel para a sua conta Google.
+
+### É seguro?
+
+Cada versão nova passa por verificações automáticas antes de poder ser descarregada: as permissões, a
+assinatura e o que dizem os antivírus. O [relatório de segurança](safety/README.md#é-seguro-instalar-o-chronolog)
+mostra os resultados em palavras simples, como os pode confirmar e o que não conseguem provar.

@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Scan an APK with VirusTotal and add the result to the check results.
+
+Usage: python3 scripts/virustotal.py release/chronolog.apk results.json
+
+Needs VIRUSTOTAL_API_KEY. Without it, or when VirusTotal gives no answer in
+time, the result says so and the report repeats it. Exits with 1 only when at
+least `virustotal_hold_at` engines flag the file. One or two are usually false
+alarms, and the report shows them.
+"""
+
+import json
+import os
+import pathlib
+import subprocess
+import sys
+import time
+import urllib.error
+import urllib.request
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+API = "https://www.virustotal.com/api/v3"
+# The free service allows 4 requests a minute.
+WAIT_SECONDS = 30
+ATTEMPTS = 40
+
+
+def get(path, key):
+    request = urllib.request.Request(f"{API}/{path}", headers={"x-apikey": key})
+    with urllib.request.urlopen(request, timeout=60) as response:
+        return json.load(response)["data"]
+
+
+def upload(apk, key):
+    # Files over 32 MB need a one-time upload address. The key goes through
+    # standard input so that it never shows in the process list.
+    url = get("files/upload_url", key)
+    answer = subprocess.run(
+        ["curl", "--silent", "--show-error", "--fail", "--max-time", "600",
+         "--config", "-", "--form", f"file=@{apk};filename=chronolog.apk", url],
+        input=f'header = "x-apikey: {key}"\n',
+        check=True, capture_output=True, text=True,
+    ).stdout
+    return json.loads(answer)["data"]["id"]
+
+
+def summarize(stats):
+    """Turn VirusTotal's counts into the numbers in the report."""
+    flagged = stats.get("malicious", 0) + stats.get("suspicious", 0)
+    clean = stats.get("undetected", 0) + stats.get("harmless", 0)
+    if flagged + clean == 0:
+        return None
+    return {"status": "done", "flagged": flagged, "engines": flagged + clean}
+
+
+def scan(apk, sha256, key, wait=time.sleep):
+    try:
+        known = summarize(get(f"files/{sha256}", key)["attributes"].get("last_analysis_stats", {}))
+        if known:
+            return known
+    except urllib.error.HTTPError as error:
+        if error.code != 404:
+            raise
+    analysis = upload(apk, key)
+    for _ in range(ATTEMPTS):
+        wait(WAIT_SECONDS)
+        attributes = get(f"analyses/{analysis}", key)["attributes"]
+        if attributes["status"] == "completed":
+            return summarize(attributes["stats"]) or {"status": "no_answer"}
+    return {"status": "no_answer"}
+
+
+def main():
+    apk, output = sys.argv[1], pathlib.Path(sys.argv[2])
+    results = json.loads(output.read_text())
+    hold_at = json.loads((ROOT / "safety/expected.json").read_text())["virustotal_hold_at"]
+    key = os.environ.get("VIRUSTOTAL_API_KEY", "").strip()
+
+    if not key:
+        print("::warning::VIRUSTOTAL_API_KEY is not set. The report will say that this scan wasn't run.")
+        result = {"status": "not_run"}
+    else:
+        try:
+            result = scan(apk, results["apk"]["sha256"], key)
+        except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
+            # Never print the error itself: it could repeat the request.
+            print(f"::warning::VirusTotal gave no result ({type(error).__name__}).")
+            result = {"status": "no_answer"}
+
+    results["virustotal"] = result
+    output.write_text(json.dumps(results, indent=2) + "\n")
+    print(f"VirusTotal: {result}")
+    if result.get("flagged", 0) >= hold_at:
+        print(f"::error::{result['flagged']} VirusTotal engines flag this APK. Look at the results before publishing.")
+        sys.exit(1)
+
+
+if __name__ == "__main__":
+    main()
