@@ -49,7 +49,8 @@ need before you uninstall.
 ## Privacy
 
 ChronoLog has no ads and no tracking. It doesn't ask for permission to use the internet, so it can't
-send your recordings anywhere. They leave the app only when you export and share them.
+send your recordings anywhere itself. They leave your phone only when you export and share them, or
+when Android backs up your phone to your own Google account.
 
 ---
 
@@ -90,5 +91,6 @@ desinstalar, exporte os que quiser guardar.
 
 ### Privacidade
 
-O ChronoLog não tem anúncios nem rastreio. Não pede permissão para usar a Internet, por isso não pode
-enviar os seus registos para lado nenhum. Só saem da aplicação quando os exporta e partilha.
+O ChronoLog não tem anúncios nem rastreio. Não pede permissão para usar a Internet, por isso não pode,
+por si só, enviar os seus registos para lado nenhum. Só saem do telemóvel quando os exporta e
+partilha, ou quando o Android faz a cópia de segurança do telemóvel para a sua conta Google.
