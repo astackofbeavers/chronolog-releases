@@ -1,0 +1,202 @@
+import json
+import pathlib
+import sys
+import unittest
+import urllib.error
+from unittest import mock
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "scripts"))
+
+import alert
+import check_apk
+import library_flaws
+import virustotal
+import write_report
+
+EXPECTED = json.loads((ROOT / "safety/expected.json").read_text())
+OWN = "io.chronolog.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+BADGING = f"""\
+package: name='io.chronolog.app' versionCode='18' versionName='0.5.0' platformBuildVersionName='16'
+minSdkVersion:'24'
+permission: name='{OWN}'
+uses-permission: name='{OWN}'
+"""
+
+
+def facts(**changes):
+    values = {
+        **check_apk.read_badging(BADGING),
+        "certificates": [EXPECTED["certificate_sha256"]],
+        "sha256": "a" * 64,
+    }
+    return {**values, **changes}
+
+
+def results(**changes):
+    values = {
+        "tag": "v0.5.0",
+        "checked_on": "2026-12-23",
+        "apk": facts(),
+        "problems": [],
+        "reported_by_developer": None,
+    }
+    return {**values, **changes}
+
+
+class CheckApk(unittest.TestCase):
+    def problems(self, tag="v0.5.0", published="a" * 64, **changes):
+        return check_apk.find_problems(facts(**changes), EXPECTED, tag, published)
+
+    def test_a_good_apk_passes(self):
+        self.assertEqual(self.problems(), [])
+
+    def test_each_wrong_fact_is_a_problem(self):
+        self.assertEqual(len(self.problems(app_id="other.app")), 1)
+        self.assertEqual(len(self.problems(tag="v0.6.0")), 1)
+        self.assertEqual(len(self.problems(certificates=["b" * 64])), 1)
+        self.assertEqual(len(self.problems(certificates=[])), 1)
+        self.assertEqual(len(self.problems(published="b" * 64)), 1)
+        self.assertEqual(len(self.problems(published=None)), 1)
+        self.assertEqual(len(self.problems(debuggable=True)), 1)
+
+    def test_every_kind_of_permission_line_is_found(self):
+        text = BADGING + (
+            "uses-permission: name='android.permission.INTERNET'\n"
+            "uses-permission-sdk-23: name='android.permission.CAMERA' maxSdkVersion='30'\n"
+        )
+        found = check_apk.read_badging(text)["permissions"]
+        self.assertEqual(found, ["android.permission.CAMERA", "android.permission.INTERNET", OWN])
+        self.assertIn("CAMERA, android.permission.INTERNET", self.problems(permissions=found)[0])
+
+    def test_certificates_are_read(self):
+        text = f"Signer #1 certificate DN: CN=ChronoLog\nSigner #1 certificate SHA-256 digest: {'c' * 64}\n"
+        self.assertEqual(check_apk.read_certificates(text), ["c" * 64])
+
+
+class VirusTotal(unittest.TestCase):
+    def test_a_known_file_is_not_uploaded(self):
+        answer = {"attributes": {"last_analysis_stats": {"undetected": 60, "malicious": 1}}}
+        with mock.patch.object(virustotal, "get", return_value=answer), \
+                mock.patch.object(virustotal, "upload") as upload:
+            result = virustotal.scan("a.apk", "a" * 64, "key")
+        self.assertEqual(result, {"status": "done", "flagged": 1, "engines": 61})
+        upload.assert_not_called()
+
+    def test_a_new_file_is_uploaded_and_waited_for(self):
+        missing = urllib.error.HTTPError("", 404, "", {}, None)
+        waiting = {"attributes": {"status": "queued", "stats": {}}}
+        done = {"attributes": {"status": "completed", "stats": {"undetected": 58, "harmless": 2}}}
+        with mock.patch.object(virustotal, "get", side_effect=[missing, waiting, done]), \
+                mock.patch.object(virustotal, "upload", return_value="id"):
+            result = virustotal.scan("a.apk", "a" * 64, "key", wait=lambda _: None)
+        self.assertEqual(result, {"status": "done", "flagged": 0, "engines": 60})
+
+    def test_a_daily_scan_asks_for_a_new_analysis(self):
+        done = {"attributes": {"status": "completed", "stats": {"undetected": 60, "malicious": 2}}}
+        with mock.patch.object(virustotal, "get", side_effect=[{"id": "new"}, done]) as get:
+            result = virustotal.scan("a.apk", "a" * 64, "key", again=True, wait=lambda _: None)
+        self.assertEqual(result["flagged"], 2)
+        self.assertEqual(get.call_args_list[0].args, (f"files/{'a' * 64}/analyse", "key", "POST"))
+
+    def test_no_engines_is_not_a_clean_result(self):
+        self.assertIsNone(virustotal.summarize({"undetected": 0, "failure": 3}))
+
+
+class Report(unittest.TestCase):
+    def test_nothing_is_claimed_without_a_result(self):
+        text = write_report.write(results())
+        self.assertIn("hasn't been scanned yet", text)
+        self.assertEqual(text.count("Not reported for this version."), 2)
+        self.assertNotIn("*Reported by", text)
+        self.assertIn("no permission to use the internet", text)
+
+    def test_a_new_permission_changes_the_answers(self):
+        apk = facts(permissions=["android.permission.INTERNET", "android.permission.ACCESS_FINE_LOCATION"])
+        text = write_report.write(results(apk=apk))
+        self.assertIn("Yes, it has permission to use the internet.", text)
+        self.assertIn("It can ask for your location.", text)
+        self.assertIn("Pode pedir acesso a: a sua localização.", text)
+        self.assertNotIn("Not by itself", text)
+
+    def test_flags_are_shown(self):
+        text = write_report.write(results(virustotal={"status": "done", "flagged": 2, "engines": 65}))
+        self.assertIn("2 of 65 engines flagged it", text)
+
+    def test_the_developer_part_is_shown_and_cleaned(self):
+        info = {
+            "tests_passed": 316,
+            "libraries": [{"name": "drift", "version": "2.1.0+1"}, {"name": "x|<b>", "version": "1"}],
+            "accepted_flaws": [{"id": "GHSA-1", "reason": "Not used"}],
+        }
+        lookup = {"status": "done", "found": []}
+        text = write_report.write(results(reported_by_developer=info, library_flaws=lookup))
+        self.assertIn("316 automatic tests passed. *Reported by the developer.*", text)
+        self.assertIn("| drift | 2.1.0+1 |", text)
+        self.assertIn("| xb | 1 |", text)
+        self.assertIn("- GHSA-1: Not used", text)
+
+    def test_a_known_flaw_is_shown(self):
+        info = {"tests_passed": 1, "libraries": [{"name": "pdf", "version": "3.0"}], "accepted_flaws": []}
+        flaw = {"id": "GHSA-2", "library": "pdf", "version": "3.0"}
+        text = write_report.write(
+            results(reported_by_developer=info, library_flaws={"status": "done", "found": [flaw]})
+        )
+        self.assertIn("Yes, 1 known.", text)
+        self.assertIn("- pdf 3.0: [GHSA-2](https://osv.dev/vulnerability/GHSA-2)", text)
+        text = write_report.write(results(reported_by_developer=info, library_flaws={"status": "no_answer"}))
+        self.assertIn("The lookup gave no answer.", text)
+
+
+class LibraryFlaws(unittest.TestCase):
+    INFO = {
+        "libraries": [{"name": "pdf", "version": "3.0"}, {"name": "csv", "version": "8.1"}],
+        "accepted_flaws": [],
+    }
+
+    def look_up(self, info):
+        answers = [{"results": [{"vulns": [{"id": "GHSA-2"}]}, {}]}, {"aliases": ["CVE-1"]}]
+        with mock.patch.object(library_flaws, "call", side_effect=answers):
+            return library_flaws.look_up(info)
+
+    def test_a_flaw_is_found(self):
+        self.assertEqual(self.look_up(self.INFO), [{"id": "GHSA-2", "library": "pdf", "version": "3.0"}])
+
+    def test_an_accepted_flaw_is_left_out_by_any_of_its_names(self):
+        self.assertEqual(self.look_up({**self.INFO, "accepted_flaws": [{"id": "CVE-1", "reason": "x"}]}), [])
+
+    def test_a_short_answer_is_an_error(self):
+        with mock.patch.object(library_flaws, "call", return_value={"results": []}):
+            with self.assertRaises(ValueError):
+                library_flaws.look_up(self.INFO)
+
+
+class Alert(unittest.TestCase):
+    def count(self, flagged=0, before=0, found=(), tag="v0.5.0", **changes):
+        now = results(
+            virustotal={"status": "done", "flagged": flagged, "engines": 60},
+            library_flaws={"status": "done", "found": list(found)},
+        )
+        previous = {"tag": tag, "virustotal": {"status": "done", "flagged": before}}
+        return len(alert.reasons({**now, **changes}, previous, 3))
+
+    def test_nothing_new_is_quiet(self):
+        self.assertEqual(self.count(), 0)
+        self.assertEqual(self.count(flagged=1, before=1), 0)
+
+    def test_new_findings_alert(self):
+        self.assertEqual(self.count(flagged=1), 1)
+        self.assertEqual(self.count(flagged=3, before=3), 1)
+        self.assertEqual(self.count(flagged=1, before=1, tag="v0.4.0"), 1)
+        self.assertEqual(self.count(found=[{"id": "GHSA-2", "library": "pdf", "version": "3.0"}]), 1)
+
+    def test_a_check_that_did_not_work_alerts(self):
+        self.assertEqual(self.count(library_flaws={"status": "no_answer"}), 1)
+        self.assertEqual(self.count(virustotal={"status": "no_answer"}), 1)
+
+    def test_a_missing_key_or_list_does_not(self):
+        self.assertEqual(self.count(virustotal={"status": "not_run"}, library_flaws={"status": "no_list"}), 0)
+
+
+if __name__ == "__main__":
+    unittest.main()
