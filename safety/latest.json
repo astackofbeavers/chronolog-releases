@@ -350,6 +350,8 @@
     "found": []
   },
   "virustotal": {
-    "status": "no_answer"
+    "status": "done",
+    "flagged": 0,
+    "engines": 68
   }
 }
