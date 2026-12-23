@@ -1,0 +1,27 @@
+{
+  "tag": "v0.7.0",
+  "checked_on": "2026-12-23",
+  "apk": {
+    "app_id": "io.chronolog.app",
+    "version": "0.7.0",
+    "permissions": [
+      "io.chronolog.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
+    ],
+    "debuggable": false,
+    "certificates": [
+      "bd949081d3d5184f0b22933e5be2d21b6c97329de9020ca4e044ca930baf1ed3"
+    ],
+    "sha256": "3f4b1331fce9d73fbccafe2564ef8abc203385023d1138dace7776333c35226b",
+    "size_mb": 70
+  },
+  "problems": [],
+  "reported_by_developer": null,
+  "library_flaws": {
+    "status": "no_list"
+  },
+  "virustotal": {
+    "status": "done",
+    "flagged": 0,
+    "engines": 67
+  }
+}
