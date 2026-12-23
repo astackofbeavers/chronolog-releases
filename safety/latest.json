@@ -352,6 +352,7 @@
   "virustotal": {
     "status": "done",
     "flagged": 0,
-    "engines": 68
+    "engines": 68,
+    "scanned_on": "2026-12-23"
   }
 }
