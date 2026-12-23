@@ -99,6 +99,7 @@ class Report(unittest.TestCase):
         text = write_report.write(results())
         self.assertIn("hasn't been scanned yet", text)
         self.assertEqual(text.count("Not reported for this version."), 2)
+        self.assertNotIn("*Reported by", text)
         self.assertIn("no permission to use the internet", text)
 
     def test_a_new_permission_changes_the_answers(self):
@@ -120,7 +121,7 @@ class Report(unittest.TestCase):
             "accepted_flaws": [{"id": "GHSA-1", "reason": "Not used"}],
         }
         text = write_report.write(results(reported_by_developer=info))
-        self.assertIn("316 automatic tests passed.", text)
+        self.assertIn("316 automatic tests passed. *Reported by the developer.*", text)
         self.assertIn("| drift | 2.1.0+1 |", text)
         self.assertIn("| xb | 1 |", text)
         self.assertIn("- GHSA-1: Not used", text)

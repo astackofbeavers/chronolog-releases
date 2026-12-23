@@ -54,7 +54,8 @@ def developer_rows(info):
         )
     else:
         flaws_text = ("None known when this version was made.", "Nenhuma conhecida quando esta versão foi feita.")
-    return tests_text, flaws_text
+    note = (" *Reported by the developer.*", " *Comunicado pelo programador.*")
+    return tuple(tuple(text + end for text, end in zip(row, note)) for row in (tests_text, flaws_text))
 
 
 def plain(text):
@@ -144,8 +145,8 @@ These answers come from automatic checks on the exact file you download.
 | Can it see my location, camera, contacts or files? | {access[0]} | On the same screen. |
 | Did antivirus engines find anything? | {virus[0]} | {virus_check[0]} |
 | Is this the original file? | Yes. It has ChronoLog's permanent signature. | Android refuses an update that is signed by anyone else. |
-| Has it been tested? | {tests[0]} *Reported by the developer.* | You can't, because the app's code is private. |
-| Do its libraries have known security flaws? | {flaws[0]} *Reported by the developer.* | You can't check this result yourself. |
+| Has it been tested? | {tests[0]} | You can't, because the app's code is private. |
+| Do its libraries have known security flaws? | {flaws[0]} | You can't check this result yourself. |
 
 **Where your recordings go.** They stay on your phone. They leave it when you export and share them,
 or when Android backs up your phone to your own Google account.
@@ -188,8 +189,8 @@ Estas respostas vêm de verificações automáticas feitas ao ficheiro exato que
 | Pode ver a minha localização, câmara, contactos ou ficheiros? | {access[1]} | No mesmo ecrã. |
 | Os antivírus encontraram alguma coisa? | {virus[1]} | {virus_check[1]} |
 | É o ficheiro original? | Sim. Tem a assinatura permanente do ChronoLog. | O Android recusa uma atualização assinada por outra pessoa. |
-| Foi testada? | {tests[1]} *Comunicado pelo programador.* | Não pode, porque o código da aplicação é privado. |
-| As bibliotecas têm falhas de segurança conhecidas? | {flaws[1]} *Comunicado pelo programador.* | Não pode confirmar este resultado. |
+| Foi testada? | {tests[1]} | Não pode, porque o código da aplicação é privado. |
+| As bibliotecas têm falhas de segurança conhecidas? | {flaws[1]} | Não pode confirmar este resultado. |
 
 **Para onde vão os seus registos.** Ficam no telemóvel. Só saem quando os exporta e partilha, ou quando
 o Android faz a cópia de segurança do telemóvel para a sua conta Google.
