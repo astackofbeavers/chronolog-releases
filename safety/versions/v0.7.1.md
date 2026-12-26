@@ -1,6 +1,6 @@
 # Is ChronoLog safe to install?
 
-**Version 0.7.1, checked on 2026-12-25** · [Português](#é-seguro-instalar-o-chronolog)
+**Version 0.7.1, checked on 2026-12-26** · [Português](#é-seguro-instalar-o-chronolog)
 
 These answers come from automatic checks on the exact file you download. The newest version is checked
 again every day.
@@ -133,7 +133,7 @@ gh attestation verify chronolog.apk --repo astackofbeavers/chronolog-releases \
 
 # É seguro instalar o ChronoLog?
 
-**Versão 0.7.1, verificada em 25/12/2026**
+**Versão 0.7.1, verificada em 26/12/2026**
 
 Estas respostas vêm de verificações automáticas feitas ao ficheiro exato que descarrega. A versão mais
 recente é verificada de novo todos os dias.
