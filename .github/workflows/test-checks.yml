@@ -30,7 +30,9 @@ jobs:
           grep -q '"library": "http"' known.json
 
       - name: Try the checks on the newest public APK
+        # Only reads VirusTotal's newest result. Pull requests from forks get no key.
         env:
+          VIRUSTOTAL_API_KEY: ${{ secrets.VIRUSTOTAL_API_KEY }}
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
         run: |

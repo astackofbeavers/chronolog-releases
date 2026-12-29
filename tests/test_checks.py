@@ -75,7 +75,22 @@ class CheckApk(unittest.TestCase):
 
 
 NOON = 1798027200  # 2026-12-23, 12:00 UTC
-FINISHED = {"last_analysis_date": NOON, "last_analysis_stats": {"undetected": 60, "malicious": 1}}
+
+
+def engines(**categories):
+    """engines(undetected=2) -> two engines that found nothing, as VirusTotal reports them."""
+    return {
+        f"{category}-{number}": {"category": category.replace("_", "-")}
+        for category, amount in categories.items()
+        for number in range(amount)
+    }
+
+
+FINISHED = {"last_analysis_date": NOON, "last_analysis_results": engines(undetected=60, malicious=1)}
+
+
+def numbers(result):
+    return result["engines"], result["flagged"], result["scanned_on"]
 
 
 class VirusTotal(unittest.TestCase):
@@ -84,20 +99,22 @@ class VirusTotal(unittest.TestCase):
         with mock.patch.object(virustotal, "get", return_value=answer), \
                 mock.patch.object(virustotal, "upload") as upload:
             result = virustotal.scan("a.apk", "a" * 64, "key")
-        self.assertEqual(result, {"status": "done", "flagged": 1, "engines": 61, "scanned_on": "2026-12-23"})
+        self.assertEqual(numbers(result), (61, 1, "2026-12-23"))
         upload.assert_not_called()
 
     def test_a_new_file_is_uploaded_and_waited_for(self):
         missing = urllib.error.HTTPError("", 404, "", {}, None)
-        waiting = {"attributes": {"status": "queued", "stats": {}}}
-        done = {"attributes": {"status": "completed", "date": NOON, "stats": {"undetected": 58, "harmless": 2}}}
+        waiting = {"attributes": {"status": "queued", "results": {}}}
+        found = engines(undetected=58, harmless=2)
+        done = {"attributes": {"status": "completed", "date": NOON, "results": found}}
         with mock.patch.object(virustotal, "get", side_effect=[missing, waiting, done]), \
                 mock.patch.object(virustotal, "upload", return_value="id"):
             result = virustotal.scan("a.apk", "a" * 64, "key", wait=lambda _: None)
-        self.assertEqual(result, {"status": "done", "flagged": 0, "engines": 60, "scanned_on": "2026-12-23"})
+        self.assertEqual(numbers(result), (60, 0, "2026-12-23"))
 
     def test_a_daily_scan_asks_for_a_new_analysis(self):
-        done = {"attributes": {"status": "completed", "date": NOON, "stats": {"undetected": 60, "malicious": 2}}}
+        found = engines(undetected=60, malicious=2)
+        done = {"attributes": {"status": "completed", "date": NOON, "results": found}}
         with mock.patch.object(virustotal, "get", side_effect=[{"id": "new"}, done]) as get:
             result = virustotal.scan("a.apk", "a" * 64, "key", again=True, wait=lambda _: None)
         self.assertEqual(result["flagged"], 2)
@@ -107,14 +124,34 @@ class VirusTotal(unittest.TestCase):
         def get(path, key, method="GET"):
             if path.startswith("files/"):
                 return {"id": "new", "attributes": FINISHED}
-            return {"attributes": {"status": "queued", "stats": {}}}
+            return {"attributes": {"status": "queued", "results": {}}}
 
         with mock.patch.object(virustotal, "get", side_effect=get):
             result = virustotal.scan("a.apk", "a" * 64, "key", again=True, wait=lambda _: None)
         self.assertEqual((result["flagged"], result["scanned_on"]), (1, "2026-12-23"))
 
     def test_no_engines_is_not_a_clean_result(self):
-        self.assertIsNone(virustotal.summarize({"undetected": 0, "failure": 3}))
+        self.assertIsNone(virustotal.summarize(engines(failure=3), NOON))
+
+    def test_engines_without_an_answer_are_named(self):
+        found = engines(undetected=2, timeout=1, confirmed_timeout=1, failure=1, type_unsupported=4)
+        result = virustotal.summarize(found, NOON)
+        self.assertEqual(result["engines"], 2)
+        self.assertEqual(result["silent"], ["confirmed_timeout-0", "failure-0", "timeout-0"])
+
+    def test_an_earlier_answer_fills_in_for_a_week(self):
+        result = virustotal.summarize(engines(undetected=2, timeout=3), NOON)
+        result = virustotal.add_earlier_answers(result, {
+            "timeout-0": {"on": "2026-12-16", "flagged": True},
+            "timeout-1": {"on": "2026-12-15", "flagged": False},
+            "undetected-0": {"on": "2026-12-22", "flagged": True},
+            "removed": {"on": "2026-12-22", "flagged": True},
+        })
+        self.assertEqual((result["engines"], result["answered"], result["flagged"]), (3, 2, 1))
+        self.assertEqual(result["silent"], ["timeout-1", "timeout-2"])
+
+    def test_answers_about_another_file_are_not_used(self):
+        self.assertEqual(virustotal.earlier_answers("b" * 64), {})
 
 
 class Report(unittest.TestCase):
@@ -136,6 +173,13 @@ class Report(unittest.TestCase):
     def test_flags_are_shown(self):
         text = write_report.write(results(virustotal={"status": "done", "flagged": 2, "engines": 65}))
         self.assertIn("2 of 65 engines flagged it on 2026-12-23.", text)
+
+    def test_engines_that_ran_out_of_time_are_shown(self):
+        scan = {"status": "done", "flagged": 0, "engines": 67, "answered": 60, "silent": ["x"]}
+        text = write_report.write(results(virustotal=scan))
+        self.assertIn("their answer from the week before: 7.", text)
+        self.assertIn("Engines without an answer: 1.", text)
+        self.assertIn("Motores sem resposta: 1.", text)
 
     def test_the_developer_part_is_shown_and_cleaned(self):
         info = {
@@ -212,6 +256,11 @@ class Alert(unittest.TestCase):
         scan = {"status": "done", "flagged": 0, "engines": 60}
         self.assertEqual(self.count(virustotal={**scan, "scanned_on": "2026-12-20"}), 0)
         self.assertEqual(self.count(virustotal={**scan, "scanned_on": "2026-12-19"}), 1)
+
+    def test_a_scan_with_few_answers_alerts(self):
+        scan = {"status": "done", "flagged": 0, "engines": 68}
+        self.assertEqual(self.count(virustotal={**scan, "answered": 50}), 0)
+        self.assertEqual(self.count(virustotal={**scan, "answered": 49}), 1)
 
     def test_a_missing_key_or_list_does_not(self):
         self.assertEqual(self.count(virustotal={"status": "not_run"}, library_flaws={"status": "no_list"}), 0)

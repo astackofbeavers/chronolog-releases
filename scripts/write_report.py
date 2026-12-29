@@ -96,6 +96,20 @@ def libraries(results):
     return english, portuguese
 
 
+def engines_answer(scan):
+    """Say how many engines didn't finish the newest scan."""
+    late = scan["engines"] - scan["answered"]
+    silent = len(scan["silent"])
+    english, portuguese = "", ""
+    if late:
+        english += f" Engines that ran out of time that day, counted with their answer from the week before: {late}."
+        portuguese += f" Motores que não terminaram a tempo nesse dia, contados com a resposta da semana anterior: {late}."
+    if silent:
+        english += f" Engines without an answer: {silent}."
+        portuguese += f" Motores sem resposta: {silent}."
+    return english, portuguese
+
+
 def answers(results):
     permissions = results["apk"]["permissions"]
     internet = "android.permission.INTERNET" in permissions
@@ -132,6 +146,9 @@ def answers(results):
         virus = ("No result came back in time.", "O resultado não chegou a tempo.")
     else:
         virus = ("This version hasn't been scanned yet.", "Esta versão ainda não foi analisada.")
+    if "answered" in scan:
+        more = engines_answer(scan)
+        virus = virus[0] + more[0], virus[1] + more[1]
     if scan["status"] == "done":
         virus_check = (f"[See the results on VirusTotal]({link}).", f"[Veja os resultados no VirusTotal]({link}).")
     else:
