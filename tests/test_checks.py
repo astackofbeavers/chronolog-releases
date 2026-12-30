@@ -11,6 +11,8 @@ sys.path.insert(0, str(ROOT / "scripts"))
 import alert
 import check_apk
 import library_flaws
+import license_texts
+import licenses
 import virustotal
 import write_report
 
@@ -190,8 +192,8 @@ class Report(unittest.TestCase):
         lookup = {"status": "done", "found": []}
         text = write_report.write(results(reported_by_developer=info, library_flaws=lookup))
         self.assertIn("316 automatic tests passed. *Reported by the developer.*", text)
-        self.assertIn("| drift | 2.1.0+1 |", text)
-        self.assertIn("| xb | 1 |", text)
+        self.assertIn("| drift | 2.1.0+1 | - |", text)
+        self.assertIn("| xb | 1 | - |", text)
         self.assertIn("- GHSA-1: Not used", text)
 
     def test_a_known_flaw_is_shown(self):
@@ -227,6 +229,32 @@ class LibraryFlaws(unittest.TestCase):
         with mock.patch.object(library_flaws, "call", return_value={"results": []}):
             with self.assertRaises(ValueError):
                 library_flaws.look_up(self.INFO)
+
+
+class Licenses(unittest.TestCase):
+    MIT = (ROOT / "tests/mit.txt").read_text()
+    INFO = {"tests_passed": 1, "libraries": [{"name": "xml", "version": "7.2"}], "accepted_flaws": []}
+
+    def look_up(self, *parts):
+        return licenses.look_up(self.INFO, licenses.read_notices(licenses.SEPARATOR.join(parts)))
+
+    def test_a_license_is_found_by_its_text(self):
+        self.assertEqual(self.look_up("other\nxml\n\n" + self.MIT), ({"xml": "MIT"}, []))
+
+    def test_a_missing_text_is_a_problem(self):
+        self.assertEqual(len(self.look_up("other\n\n" + self.MIT)[1]), 1)
+
+    def test_an_added_condition_makes_a_license_unknown(self):
+        self.assertIsNone(license_texts.recognize(self.MIT + "\nNot for commercial use."))
+        self.assertIsNone(license_texts.recognize("Copyright 2020 X. You may not sell this.\n" + self.MIT))
+        self.assertEqual(len(self.look_up("xml\n\n" + self.MIT, "xml\n\nPay first.")[1]), 1)
+
+    def test_the_report_shows_licenses(self):
+        checked = {"status": "done", "names": {"xml": "MIT"}}
+        text = write_report.write(results(reported_by_developer=self.INFO, licenses=checked))
+        self.assertIn("Yes. All 1 listed below have an open license that allows it (MIT).", text)
+        self.assertEqual(text.count("| xml | 7.2 | MIT |"), 2)
+        self.assertIn("Not checked for this version.", write_report.write(results()))
 
 
 class Alert(unittest.TestCase):
