@@ -12,6 +12,10 @@ With --again, a file that VirusTotal knows is scanned anew, and flags never stop
 the run. The daily check uses this and alerts afterwards. A repeat scan can wait
 in VirusTotal's queue for a long time. Then the result is its newest finished
 scan, and the next daily check picks up the one that was still waiting.
+
+In every scan some engines run out of time and give no answer, and they differ
+from scan to scan. So the result keeps each engine's newest answer about this
+exact file, for up to a week, and names the engines that have none.
 """
 
 import datetime
@@ -30,6 +34,10 @@ API = "https://www.virustotal.com/api/v3"
 WAIT_SECONDS = 30
 ATTEMPTS = 40
 ATTEMPTS_AGAIN = 10
+ANSWER_DAYS = 7
+CLEAN = {"undetected", "harmless"}
+FLAGGED = {"malicious", "suspicious"}
+NO_ANSWER = {"timeout", "confirmed-timeout", "failure"}
 
 
 def get(path, key, method="GET"):
@@ -51,26 +59,53 @@ def upload(apk, key):
     return json.loads(answer)["data"]["id"]
 
 
-def summarize(stats):
-    """Turn VirusTotal's counts into the numbers in the report."""
-    flagged = stats.get("malicious", 0) + stats.get("suspicious", 0)
-    clean = stats.get("undetected", 0) + stats.get("harmless", 0)
-    if flagged + clean == 0:
+def summarize(engines, seconds):
+    """Turn each engine's answer in one scan into the numbers in the report.
+
+    Engines that can't read Android apps are left out.
+    """
+    day = datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).date().isoformat()
+    answers = {
+        name: {"on": day, "flagged": engine["category"] in FLAGGED}
+        for name, engine in sorted(engines.items())
+        if engine["category"] in CLEAN | FLAGGED
+    }
+    if not answers:
         return None
-    return {"status": "done", "flagged": flagged, "engines": flagged + clean}
+    silent = sorted(name for name, engine in engines.items() if engine["category"] in NO_ANSWER)
+    return count({"status": "done", "scanned_on": day, "answered": len(answers), "silent": silent, "answers": answers})
 
 
-def dated(result, seconds):
-    if result:
-        day = datetime.datetime.fromtimestamp(seconds, datetime.timezone.utc).date()
-        result["scanned_on"] = day.isoformat()
+def count(result):
+    answers = result["answers"]
+    result["flagged"] = sum(answer["flagged"] for answer in answers.values())
+    result["engines"] = len(answers)
     return result
+
+
+def add_earlier_answers(result, earlier):
+    """Fill in engines that gave no answer this time with their answer from the last days."""
+    oldest = datetime.date.fromisoformat(result["scanned_on"]) - datetime.timedelta(days=ANSWER_DAYS)
+    for name in list(result["silent"]):
+        answer = earlier.get(name)
+        if answer and datetime.date.fromisoformat(answer["on"]) >= oldest:
+            result["answers"][name] = answer
+            result["silent"].remove(name)
+    return count(result)
+
+
+def earlier_answers(sha256):
+    """The answers in the saved report, if it is about this exact file."""
+    saved = ROOT / "safety/latest.json"
+    previous = json.loads(saved.read_text()) if saved.exists() else {}
+    if previous.get("apk", {}).get("sha256") != sha256:
+        return {}
+    return previous.get("virustotal", {}).get("answers", {})
 
 
 def newest_finished(sha256, key):
     attributes = get(f"files/{sha256}", key)["attributes"]
-    result = summarize(attributes.get("last_analysis_stats", {}))
-    return dated(result, attributes.get("last_analysis_date", 0))
+    return summarize(attributes.get("last_analysis_results", {}), attributes.get("last_analysis_date", 0))
 
 
 def scan(apk, sha256, key, again=False, wait=time.sleep):
@@ -91,7 +126,7 @@ def scan(apk, sha256, key, again=False, wait=time.sleep):
         wait(WAIT_SECONDS)
         attributes = get(f"analyses/{analysis}", key)["attributes"]
         if attributes["status"] == "completed":
-            return dated(summarize(attributes["stats"]), attributes.get("date", time.time())) or {"status": "no_answer"}
+            return summarize(attributes["results"], attributes.get("date", time.time())) or {"status": "no_answer"}
     if rescan:
         print("The repeat scan is still waiting. Using the newest finished one.")
         return newest_finished(sha256, key) or {"status": "no_answer"}
@@ -109,7 +144,10 @@ def main():
         result = {"status": "not_run"}
     else:
         try:
-            result = scan(apk, results["apk"]["sha256"], key, again)
+            sha256 = results["apk"]["sha256"]
+            result = scan(apk, sha256, key, again)
+            if result["status"] == "done":
+                result = add_earlier_answers(result, earlier_answers(sha256))
         except (OSError, KeyError, ValueError, subprocess.CalledProcessError) as error:
             # Never print the error itself: it could repeat the request.
             print(f"::warning::VirusTotal gave no result ({type(error).__name__}).")
@@ -117,7 +155,7 @@ def main():
 
     results["virustotal"] = result
     output.write_text(json.dumps(results, indent=2) + "\n")
-    print(f"VirusTotal: {result}")
+    print(f"VirusTotal: { {name: value for name, value in result.items() if name != 'answers'} }")
     if not again and result.get("flagged", 0) >= hold_at:
         print(f"::error::{result['flagged']} VirusTotal engines flag this APK. Look at the results before publishing.")
         sys.exit(1)

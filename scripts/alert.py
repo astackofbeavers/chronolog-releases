@@ -16,6 +16,8 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 # Repeat scans can take a day. Longer than this means that they don't work.
 OLDEST_SCAN_DAYS = 3
+# A normal scan gets an answer from 60 to 70 engines.
+FEWEST_ANSWERS = 50
 
 
 def reasons(results, previous, hold_at):
@@ -35,6 +37,8 @@ def reasons(results, previous, hold_at):
         found.append(f"{flagged} of {scan['engines']} antivirus engines flag the APK (before: {before}): {link}")
     if scan["status"] == "no_answer":
         found.append("The VirusTotal scan didn't work today.")
+    if scan.get("answered", FEWEST_ANSWERS) < FEWEST_ANSWERS:
+        found.append(f"Only {scan['answered']} antivirus engines finished the newest scan.")
     if "scanned_on" in scan:
         today, scanned = (datetime.date.fromisoformat(day) for day in (results["checked_on"], scan["scanned_on"]))
         if (today - scanned).days > OLDEST_SCAN_DAYS:
