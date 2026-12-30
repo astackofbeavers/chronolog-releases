@@ -352,14 +352,10 @@
   "virustotal": {
     "status": "done",
     "scanned_on": "2026-12-30",
-    "answered": 68,
+    "answered": 66,
     "silent": [],
     "answers": {
       "ALYac": {
-        "on": "2026-12-30",
-        "flagged": false
-      },
-      "AVG": {
         "on": "2026-12-30",
         "flagged": false
       },
@@ -376,10 +372,6 @@
         "flagged": false
       },
       "Arcabit": {
-        "on": "2026-12-30",
-        "flagged": false
-      },
-      "Avast": {
         "on": "2026-12-30",
         "flagged": false
       },
@@ -624,6 +616,14 @@
         "flagged": false
       },
       "huorong": {
+        "on": "2026-12-30",
+        "flagged": false
+      },
+      "AVG": {
+        "on": "2026-12-30",
+        "flagged": false
+      },
+      "Avast": {
         "on": "2026-12-30",
         "flagged": false
       }
