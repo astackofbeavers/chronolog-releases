@@ -1,9 +1,9 @@
 {
-  "tag": "v0.7.1",
+  "tag": "v0.7.2",
   "checked_on": "2026-12-30",
   "apk": {
     "app_id": "io.chronolog.app",
-    "version": "0.7.1",
+    "version": "0.7.2",
     "permissions": [
       "io.chronolog.app.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION"
     ],
@@ -11,20 +11,16 @@
     "certificates": [
       "bd949081d3d5184f0b22933e5be2d21b6c97329de9020ca4e044ca930baf1ed3"
     ],
-    "sha256": "0aafa8b6d73d067669e00907a5cc89c277ee2332829caa6a34a41130c5088273",
-    "size_mb": 70
+    "sha256": "a8e7ab1d45841394db632bcab4aec2b764f349b7ed214d14dab5639db380dd6b",
+    "size_mb": 69
   },
   "problems": [],
   "reported_by_developer": {
-    "tests_passed": 336,
+    "tests_passed": 337,
     "libraries": [
       {
         "name": "archive",
         "version": "4.8.0"
-      },
-      {
-        "name": "args",
-        "version": "2.7.0"
       },
       {
         "name": "async",
@@ -43,16 +39,8 @@
         "version": "1.4.1"
       },
       {
-        "name": "cli_util",
-        "version": "0.6.2"
-      },
-      {
         "name": "clock",
         "version": "1.1.3"
-      },
-      {
-        "name": "code_assets",
-        "version": "2.2.0"
       },
       {
         "name": "collection",
@@ -63,24 +51,12 @@
         "version": "3.1.2"
       },
       {
-        "name": "cross_file",
-        "version": "0.3.5+5"
-      },
-      {
         "name": "crypto",
         "version": "3.0.8"
       },
       {
-        "name": "csv",
-        "version": "8.1.0"
-      },
-      {
         "name": "cupertino_ui",
         "version": "1.1.8"
-      },
-      {
-        "name": "dbus",
-        "version": "0.8.1"
       },
       {
         "name": "drift",
@@ -91,36 +67,8 @@
         "version": "2.2.0"
       },
       {
-        "name": "ffi_leak_tracker",
-        "version": "0.1.2"
-      },
-      {
-        "name": "file",
-        "version": "7.0.1"
-      },
-      {
-        "name": "fixnum",
-        "version": "1.1.1"
-      },
-      {
-        "name": "glob",
-        "version": "2.2.0"
-      },
-      {
         "name": "go_router",
         "version": "18.2.1"
-      },
-      {
-        "name": "hooks",
-        "version": "2.2.0"
-      },
-      {
-        "name": "http",
-        "version": "1.7.0"
-      },
-      {
-        "name": "http_parser",
-        "version": "4.1.3"
       },
       {
         "name": "image",
@@ -129,18 +77,6 @@
       {
         "name": "intl",
         "version": "0.20.3"
-      },
-      {
-        "name": "jni",
-        "version": "1.3.0"
-      },
-      {
-        "name": "jni_flutter",
-        "version": "1.1.1"
-      },
-      {
-        "name": "jni_util",
-        "version": "1.0.1"
       },
       {
         "name": "listen",
@@ -163,60 +99,12 @@
         "version": "1.19.0"
       },
       {
-        "name": "mime",
-        "version": "2.1.0"
-      },
-      {
-        "name": "native_toolchain_c",
-        "version": "0.19.7"
-      },
-      {
-        "name": "objective_c",
-        "version": "9.6.4"
-      },
-      {
-        "name": "package_config",
-        "version": "3.0.0"
-      },
-      {
-        "name": "package_info_plus",
-        "version": "10.2.2"
-      },
-      {
-        "name": "package_info_plus_platform_interface",
-        "version": "4.1.0"
-      },
-      {
         "name": "path",
         "version": "1.9.1"
       },
       {
         "name": "path_parsing",
         "version": "1.1.0"
-      },
-      {
-        "name": "path_provider",
-        "version": "2.1.7"
-      },
-      {
-        "name": "path_provider_android",
-        "version": "2.3.2"
-      },
-      {
-        "name": "path_provider_foundation",
-        "version": "2.6.1"
-      },
-      {
-        "name": "path_provider_linux",
-        "version": "2.2.3"
-      },
-      {
-        "name": "path_provider_platform_interface",
-        "version": "2.1.3"
-      },
-      {
-        "name": "path_provider_windows",
-        "version": "2.3.1"
       },
       {
         "name": "pdf",
@@ -227,44 +115,8 @@
         "version": "7.3.0"
       },
       {
-        "name": "platform",
-        "version": "3.2.0"
-      },
-      {
-        "name": "plugin_platform_interface",
-        "version": "2.1.8"
-      },
-      {
-        "name": "posix",
-        "version": "6.5.4"
-      },
-      {
-        "name": "process",
-        "version": "5.0.6"
-      },
-      {
-        "name": "pub_semver",
-        "version": "2.2.1"
-      },
-      {
         "name": "qr",
         "version": "3.0.3"
-      },
-      {
-        "name": "record_use",
-        "version": "1.1.1"
-      },
-      {
-        "name": "share_plus",
-        "version": "13.3.1"
-      },
-      {
-        "name": "share_plus_platform_interface",
-        "version": "7.2.0"
-      },
-      {
-        "name": "source_span",
-        "version": "1.10.2"
       },
       {
         "name": "sqlite3",
@@ -279,68 +131,16 @@
         "version": "2.1.4"
       },
       {
-        "name": "string_scanner",
-        "version": "1.4.1"
-      },
-      {
-        "name": "term_glyph",
-        "version": "1.2.2"
-      },
-      {
         "name": "typed_data",
         "version": "1.4.0"
-      },
-      {
-        "name": "url_launcher_linux",
-        "version": "3.2.3"
-      },
-      {
-        "name": "url_launcher_platform_interface",
-        "version": "2.3.2"
-      },
-      {
-        "name": "url_launcher_web",
-        "version": "2.4.3"
-      },
-      {
-        "name": "url_launcher_windows",
-        "version": "3.1.7"
-      },
-      {
-        "name": "uuid",
-        "version": "4.7.0"
       },
       {
         "name": "vector_math",
         "version": "2.4.4"
       },
       {
-        "name": "wakelock_plus",
-        "version": "1.8.2"
-      },
-      {
-        "name": "wakelock_plus_platform_interface",
-        "version": "1.7.0"
-      },
-      {
-        "name": "web",
-        "version": "1.1.2"
-      },
-      {
-        "name": "win32",
-        "version": "6.4.0"
-      },
-      {
-        "name": "xdg_directories",
-        "version": "1.1.0"
-      },
-      {
         "name": "xml",
         "version": "7.2.0"
-      },
-      {
-        "name": "yaml",
-        "version": "3.1.4"
       }
     ],
     "accepted_flaws": []
@@ -352,10 +152,16 @@
   "virustotal": {
     "status": "done",
     "scanned_on": "2026-12-30",
-    "answered": 66,
-    "silent": [],
+    "answered": 67,
+    "silent": [
+      "Skyhigh"
+    ],
     "answers": {
       "ALYac": {
+        "on": "2026-12-30",
+        "flagged": false
+      },
+      "AVG": {
         "on": "2026-12-30",
         "flagged": false
       },
@@ -372,6 +178,10 @@
         "flagged": false
       },
       "Arcabit": {
+        "on": "2026-12-30",
+        "flagged": false
+      },
+      "Avast": {
         "on": "2026-12-30",
         "flagged": false
       },
@@ -527,10 +337,6 @@
         "on": "2026-12-30",
         "flagged": false
       },
-      "Skyhigh": {
-        "on": "2026-12-30",
-        "flagged": false
-      },
       "Sophos": {
         "on": "2026-12-30",
         "flagged": false
@@ -618,17 +424,9 @@
       "huorong": {
         "on": "2026-12-30",
         "flagged": false
-      },
-      "AVG": {
-        "on": "2026-12-30",
-        "flagged": false
-      },
-      "Avast": {
-        "on": "2026-12-30",
-        "flagged": false
       }
     },
     "flagged": 0,
-    "engines": 68
+    "engines": 67
   }
 }
