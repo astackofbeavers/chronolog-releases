@@ -68,6 +68,19 @@ def flaws_answer(results):
     )
 
 
+def licenses_answer(results):
+    names = results.get("licenses", {}).get("names")
+    if not names:
+        return "Not checked for this version.", "Não verificado para esta versão."
+    found = sorted(set(names.values()))
+    return (
+        f"Yes. All {len(names)} listed below have an open license that allows it ({', '.join(found)}). "
+        "The license texts are inside the app's file.",
+        f"Sim. As {len(names)} listadas abaixo têm uma licença aberta que o permite ({', '.join(found)}). "
+        "Os textos das licenças estão dentro do ficheiro da aplicação.",
+    )
+
+
 def plain(text):
     """Keep text from the build harmless inside a Markdown table or list."""
     return re.sub(r"[^\w .,;:+()'/-]", "", str(text))
@@ -82,11 +95,15 @@ def libraries(results):
         f"[{plain(flaw['id'])}](https://osv.dev/vulnerability/{plain(flaw['id'])})\n"
         for flaw in results.get("library_flaws", {}).get("found", [])
     )
-    rows = "\n".join(f"| {plain(item['name'])} | {plain(item['version'])} |" for item in info["libraries"])
+    names = results.get("licenses", {}).get("names", {})
+    rows = "\n".join(
+        f"| {plain(item['name'])} | {plain(item['version'])} | {plain(names.get(item['name'], '-'))} |"
+        for item in info["libraries"]
+    )
     accepted = "".join(f"- {plain(item['id'])}: {plain(item['reason'])}\n" for item in info["accepted_flaws"])
     count = len(info["libraries"])
-    english = f"\n<details><summary>The {count} libraries in the app</summary>\n\n| Library | Version |\n| --- | --- |\n{rows}\n\n</details>\n"
-    portuguese = f"\n<details><summary>As {count} bibliotecas da aplicação</summary>\n\n| Biblioteca | Versão |\n| --- | --- |\n{rows}\n\n</details>\n"
+    english = f"\n<details><summary>The {count} libraries in the app</summary>\n\n| Library | Version | License |\n| --- | --- | --- |\n{rows}\n\n</details>\n"
+    portuguese = f"\n<details><summary>As {count} bibliotecas da aplicação</summary>\n\n| Biblioteca | Versão | Licença |\n| --- | --- | --- |\n{rows}\n\n</details>\n"
     if accepted:
         english = f"\nKnown flaws that were accepted:\n\n{accepted}{english}"
         portuguese = f"\nFalhas conhecidas que foram aceites:\n\n{accepted}{portuguese}"
@@ -162,7 +179,7 @@ def answers(results):
 def write(results):
     info = results["reported_by_developer"]
     net, access, virus, virus_check = answers(results)
-    tests, flaws = tests_answer(info), flaws_answer(results)
+    tests, flaws, licenses = tests_answer(info), flaws_answer(results), licenses_answer(results)
     parts = libraries(results)
     version, day = results["tag"].lstrip("v"), results["checked_on"]
     sha256, certificate = results["apk"]["sha256"], results["apk"]["certificates"][0]
@@ -186,6 +203,7 @@ again every day.
 | Is this the original file? | Yes. It has ChronoLog's permanent signature. | Android refuses an update that is signed by anyone else. |
 | Has it been tested? | {tests[0]} | You can't, because the app's code is private. |
 | Do its libraries have known security flaws? | {flaws[0]} | Look up a library at [osv.dev](https://osv.dev/list?ecosystem=Pub). The developer provides the list. |
+| May the app use its libraries? | {licenses[0]} | Look up a library at [pub.dev](https://pub.dev). Its page shows the license. |
 
 **Where your recordings go.** They stay on your phone. They leave it when you export and share them,
 or when Android backs up your phone to your own Google account.
@@ -231,6 +249,7 @@ recente é verificada de novo todos os dias.
 | É o ficheiro original? | Sim. Tem a assinatura permanente do ChronoLog. | O Android recusa uma atualização assinada por outra pessoa. |
 | Foi testada? | {tests[1]} | Não pode, porque o código da aplicação é privado. |
 | As bibliotecas têm falhas de segurança conhecidas? | {flaws[1]} | Procure uma biblioteca em [osv.dev](https://osv.dev/list?ecosystem=Pub). A lista é fornecida pelo programador. |
+| A aplicação pode usar as suas bibliotecas? | {licenses[1]} | Procure uma biblioteca em [pub.dev](https://pub.dev). A página dela mostra a licença. |
 
 **Para onde vão os seus registos.** Ficam no telemóvel. Só saem quando os exporta e partilha, ou quando
 o Android faz a cópia de segurança do telemóvel para a sua conta Google.

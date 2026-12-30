@@ -58,6 +58,9 @@ jobs:
       - name: Check permissions, signature, version and checksum
         run: python3 scripts/check_apk.py "$TAG_NAME" release results.json
 
+      - name: Check the licenses of libraries
+        run: python3 scripts/licenses.py release/chronolog.apk results.json
+
       - name: Look up known flaws in libraries
         run: python3 scripts/library_flaws.py results.json
 
