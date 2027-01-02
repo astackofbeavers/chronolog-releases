@@ -1,6 +1,6 @@
 {
   "tag": "v0.7.2",
-  "checked_on": "2027-01-01",
+  "checked_on": "2027-01-02",
   "apk": {
     "app_id": "io.chronolog.app",
     "version": "0.7.2",
@@ -151,31 +151,249 @@
   },
   "virustotal": {
     "status": "done",
-    "scanned_on": "2026-12-31",
-    "answered": 68,
-    "silent": [],
+    "scanned_on": "2027-01-01",
+    "answered": 59,
+    "silent": [
+      "DeepInstinct"
+    ],
     "answers": {
       "ALYac": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "AVG": {
-        "on": "2026-12-31",
+        "on": "2027-01-01",
         "flagged": false
       },
       "Acronis": {
-        "on": "2026-12-31",
+        "on": "2027-01-01",
         "flagged": false
       },
       "AhnLab-V3": {
-        "on": "2026-12-31",
+        "on": "2027-01-01",
         "flagged": false
       },
       "Antiy-AVL": {
-        "on": "2026-12-31",
+        "on": "2027-01-01",
         "flagged": false
       },
       "Arcabit": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Avast-Mobile": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Avira": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "BitDefender": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "BitDefenderFalx": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Bkav": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "CAT-QuickHeal": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "CMC": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "CTX": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "CrowdStrike": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Cynet": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "DrWeb": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "ESET-NOD32": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Elastic": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Emsisoft": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "F-Secure": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Fortinet": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "GData": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Gridinsoft": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Ikarus": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Jiangmin": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "K7AntiVirus": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "K7GW": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Kingsoft": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Lionic": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Malwarebytes": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "MaxSecure": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "McAfeeD": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "MicroWorld-eScan": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Microsoft": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "NANO-Antivirus": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Panda": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "SUPERAntiSpyware": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Sangfor": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "SentinelOne": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Sophos": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Symantec": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "SymantecMobileInsight": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "TACHYON": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Tamiza": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Tencent": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "TrendMicro": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "TrendMicro-HouseCall": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Trustlook": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "VBA32": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "VIPRE": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Varist": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "ViRobot": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "VirIT": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Webroot": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Xcitium": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Yandex": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "ZoneAlarm": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "Zoner": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "huorong": {
+        "on": "2027-01-01",
+        "flagged": false
+      },
+      "AVG": {
         "on": "2026-12-31",
         "flagged": false
       },
@@ -183,75 +401,7 @@
         "on": "2026-12-31",
         "flagged": false
       },
-      "Avast-Mobile": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Avira": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "BitDefender": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "BitDefenderFalx": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Bkav": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "CAT-QuickHeal": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "CMC": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "CTX": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
       "ClamAV": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "CrowdStrike": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Cynet": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "DrWeb": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "ESET-NOD32": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Elastic": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Emsisoft": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "F-Secure": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Fortinet": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "GData": {
         "on": "2026-12-31",
         "flagged": false
       },
@@ -259,63 +409,7 @@
         "on": "2026-12-31",
         "flagged": false
       },
-      "Gridinsoft": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Ikarus": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Jiangmin": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "K7AntiVirus": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "K7GW": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
       "Kaspersky": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Kingsoft": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Lionic": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Malwarebytes": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "MaxSecure": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "McAfeeD": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "MicroWorld-eScan": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Microsoft": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "NANO-Antivirus": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Panda": {
         "on": "2026-12-31",
         "flagged": false
       },
@@ -323,43 +417,7 @@
         "on": "2026-12-31",
         "flagged": false
       },
-      "SUPERAntiSpyware": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Sangfor": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "SentinelOne": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
       "Skyhigh": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Sophos": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Symantec": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "SymantecMobileInsight": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "TACHYON": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Tamiza": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Tencent": {
         "on": "2026-12-31",
         "flagged": false
       },
@@ -367,63 +425,7 @@
         "on": "2026-12-31",
         "flagged": false
       },
-      "TrendMicro": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "TrendMicro-HouseCall": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Trustlook": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "VBA32": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "VIPRE": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Varist": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "ViRobot": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "VirIT": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Webroot": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Xcitium": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Yandex": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
       "Zillya": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "ZoneAlarm": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "Zoner": {
-        "on": "2026-12-31",
-        "flagged": false
-      },
-      "huorong": {
         "on": "2026-12-31",
         "flagged": false
       }

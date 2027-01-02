@@ -1,6 +1,6 @@
 # Is ChronoLog safe to install?
 
-**Version 0.7.2, checked on 2027-01-01** · [Português](#é-seguro-instalar-o-chronolog)
+**Version 0.7.2, checked on 2027-01-02** · [Português](#é-seguro-instalar-o-chronolog)
 
 These answers come from automatic checks on the exact file you download. The newest version is checked
 again every day.
@@ -11,7 +11,7 @@ again every day.
 | --- | --- | --- |
 | Can it send my recordings over the internet? | Not by itself. It has no permission to use the internet. | On your phone: Settings, Apps, ChronoLog, Permissions. The names vary by phone. |
 | Can it see my location, camera, contacts or files? | No. It doesn't ask for any of them. | On the same screen. |
-| Did antivirus engines find anything? | No. 68 antivirus engines checked it on 2026-12-31 and none flagged it. | [See the results on VirusTotal](https://www.virustotal.com/gui/file/a8e7ab1d45841394db632bcab4aec2b764f349b7ed214d14dab5639db380dd6b). |
+| Did antivirus engines find anything? | No. 68 antivirus engines checked it on 2027-01-01 and none flagged it. Engines that ran out of time that day, counted with their answer from the week before: 9. Engines without an answer: 1. | [See the results on VirusTotal](https://www.virustotal.com/gui/file/a8e7ab1d45841394db632bcab4aec2b764f349b7ed214d14dab5639db380dd6b). |
 | Is this the original file? | Yes. It has ChronoLog's permanent signature. | Android refuses an update that is signed by anyone else. |
 | Has it been tested? | 337 automatic tests passed. *Reported by the developer.* | You can't, because the app's code is private. |
 | Do its libraries have known security flaws? | None known in the 31 libraries listed below. | Look up a library at [osv.dev](https://osv.dev/list?ecosystem=Pub). The developer provides the list. |
@@ -83,7 +83,7 @@ gh attestation verify chronolog.apk --repo astackofbeavers/chronolog-releases \
 
 # É seguro instalar o ChronoLog?
 
-**Versão 0.7.2, verificada em 01/01/2027**
+**Versão 0.7.2, verificada em 02/01/2027**
 
 Estas respostas vêm de verificações automáticas feitas ao ficheiro exato que descarrega. A versão mais
 recente é verificada de novo todos os dias.
@@ -94,7 +94,7 @@ recente é verificada de novo todos os dias.
 | --- | --- | --- |
 | Pode enviar os meus registos pela Internet? | Sozinha, não. Não tem permissão para usar a Internet. | No telemóvel: Definições, Aplicações, ChronoLog, Permissões. Os nomes variam. |
 | Pode ver a minha localização, câmara, contactos ou ficheiros? | Não. Não pede acesso a nada disso. | No mesmo ecrã. |
-| Os antivírus encontraram alguma coisa? | Não. 68 motores antivírus analisaram-na em 31/12/2026 e nenhum a assinalou. | [Veja os resultados no VirusTotal](https://www.virustotal.com/gui/file/a8e7ab1d45841394db632bcab4aec2b764f349b7ed214d14dab5639db380dd6b). |
+| Os antivírus encontraram alguma coisa? | Não. 68 motores antivírus analisaram-na em 01/01/2027 e nenhum a assinalou. Motores que não terminaram a tempo nesse dia, contados com a resposta da semana anterior: 9. Motores sem resposta: 1. | [Veja os resultados no VirusTotal](https://www.virustotal.com/gui/file/a8e7ab1d45841394db632bcab4aec2b764f349b7ed214d14dab5639db380dd6b). |
 | É o ficheiro original? | Sim. Tem a assinatura permanente do ChronoLog. | O Android recusa uma atualização assinada por outra pessoa. |
 | Foi testada? | 337 testes automáticos concluídos com sucesso. *Comunicado pelo programador.* | Não pode, porque o código da aplicação é privado. |
 | As bibliotecas têm falhas de segurança conhecidas? | Nenhuma conhecida nas 31 bibliotecas listadas abaixo. | Procure uma biblioteca em [osv.dev](https://osv.dev/list?ecosystem=Pub). A lista é fornecida pelo programador. |
